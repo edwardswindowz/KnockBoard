@@ -45,7 +45,7 @@ dialog{border:1px solid var(--b);border-radius:16px;padding:16px;width:min(94vw,
 dialog::backdrop{background:#000b}
 #gsbar{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0d3a2a,#0a0a0a);border:1px solid #2fbf7a66;border-radius:16px;padding:10px 10px 10px 12px;margin:0 0 12px}#gsbar[hidden]{display:none}#gsbar .ib-i{font-size:26px}#gsbar .ib-t{flex:1;min-width:0}#gsbar .ib-t b{display:block;font-size:14px}#gsbar .ib-t small{color:#9aa6bd;font-size:12px}#gsbar .pri{padding:9px 14px;font-size:14px;border-radius:12px}#gsbar #gsx{background:none;border:none;color:#8c97ad;font-size:16px;padding:6px}#gsdlg video{width:100%;max-height:68vh;border-radius:14px;background:#000;display:block}
 .hlp{margin:6px 0 2px;font-size:13px}.hlp summary{color:#6aa5ff;cursor:pointer;font-weight:700;list-style:none}.hlp summary::-webkit-details-marker{display:none}.hlp ol{margin:8px 0 4px;padding-left:20px;color:#b9c3d6;line-height:1.5}.hlp li{margin:3px 0}.hlp .tip{color:#9aa6bd;font-size:12px;margin-top:4px}
-.kbname{background:#0b1220e6;color:#fff;border:1.5px solid #2f9e44;font-weight:800;font-size:12px;padding:2px 7px;border-radius:9px;box-shadow:0 2px 8px #0008;white-space:nowrap}.kbname:before{display:none}.nolab .kbname{display:none}#mvbar[hidden]{display:none!important}
+.kbname{background:#0b1220e6;color:#fff;border:1.5px solid #2f9e44;font-weight:800;font-size:12px;padding:2px 7px;border-radius:9px;box-shadow:0 2px 8px #0008;white-space:nowrap}.kbname:before{display:none}.nolab .kbname{display:none}.kbval{background:#0b1220cc;color:#fff;border:0;font-weight:700;font-size:11px;padding:1px 5px;border-radius:6px;box-shadow:none;white-space:nowrap}.kbval:before{display:none}.kvdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px}#mvbar[hidden]{display:none!important}
 .rbar{display:flex;align-items:center;gap:8px;margin:-2px 0 8px;padding-bottom:8px;border-bottom:1px dashed var(--b)}.rbar .grip{font-size:26px;line-height:1;padding:2px 12px;color:var(--m);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.rbar button{padding:6px 14px;font-size:15px}.card.dragging{opacity:.45}.card.dropb{box-shadow:0 -3px 0 var(--a)}.card.dropa{box-shadow:0 3px 0 var(--a)}
 #instbar{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#10224a,#0a0a0a);border:1px solid #2b7fff66;border-radius:16px;padding:10px 10px 10px 12px;margin:0 0 12px}
 #instbar[hidden]{display:none}
@@ -348,7 +348,8 @@ html[data-theme=light] .gname{background:#fff}
   <div id="tabK" hidden>
     <div class="sub" id="kmsg" style="margin-bottom:6px">Tap a house to log it. The blue dot is you.</div>
     <div id="map"></div>
-    <div class="row" style="margin-top:8px"><button id="kme" style="flex:1">Find me</button><button id="kpin" style="flex:1">Pin my spot</button><button id="ksat" style="flex:1">Satellite</button></div>
+    <div class="row" style="margin-top:8px"><button id="kme" style="flex:1">Find me</button><button id="kpin" style="flex:1">Pin my spot</button><button id="ksat" style="flex:1">Satellite</button><button id="kval" style="flex:1">Values</button></div>
+    <div class="sub" id="kvleg" style="margin-top:6px" hidden></div>
     <div class="stats" id="kstats" style="margin-top:10px"></div>
   </div>
   <div id="tabP" hidden>
@@ -489,6 +490,16 @@ html[data-theme=light] .gname{background:#fff}
   <div id="adm_list" style="max-height:48dvh;overflow:auto"></div>
   <div class="row" style="margin-top:10px;justify-content:flex-end"><button id="adm_x">Close</button></div>
 </dialog>
+<dialog id="lvdlg">
+  <h2 style="margin:0 0 4px;font-size:19px">Home values on map</h2>
+  <div class="sub" style="margin-bottom:10px">On the door knocking map, lots are outlined from free public county tax records. Green lots are at or above your cutoff, yellow lots are below it. Zoom in close to a street to see them. Works in NC, NY (most counties), NJ, CT, MA, WI, UT and MT so far.</div>
+  <label class="chk" style="display:flex;gap:10px;align-items:center;margin:8px 0;text-transform:none;letter-spacing:0;font-size:14px;font-weight:400"><input type="checkbox" id="lv_on" style="width:20px;height:20px;flex:none">Show home values on the map</label>
+  <label class="chk" style="display:flex;gap:10px;align-items:center;margin:8px 0;text-transform:none;letter-spacing:0;font-size:14px;font-weight:400"><input type="checkbox" id="lv_lab" style="width:20px;height:20px;flex:none">Show the value on each lot when zoomed in</label>
+  <label>Green cutoff <span style="text-transform:none;letter-spacing:0">(leave blank to use the setting for each state)</span></label><input id="lv_cut" inputmode="numeric" placeholder="e.g. 700000" autocomplete="off">
+  <div class="sub" id="lv_auto" style="margin-top:6px"></div>
+  <div class="savrow"><button class="pri" id="lv_save">Save</button><span class="savd" id="lv_d" hidden>Saved</span></div>
+  <div class="row" style="margin-top:10px;justify-content:flex-end"><button id="lv_x">Close</button></div>
+</dialog>
 <dialog id="smsdlg">
   <h2 style="margin:0 0 6px;font-size:19px">KnockBoard text updates</h2>
   <div class="sub" style="margin-bottom:8px">Get a text when we add something new or have app news. A few messages a year, no spam.</div>
@@ -510,6 +521,7 @@ html[data-theme=light] .gname{background:#fff}
   <button class="opt" id="thbtn">Appearance<br><small id="thsm">Dark mode · tap to switch to light</small></button>
   <button class="opt" id="installbtn">Add to home screen<br><small>Use KnockBoard like an app</small></button>
   <button class="opt" id="smsopt">Text updates<br><small id="smssm">Get texts about new features</small></button>
+  <button class="opt" id="lvopt">Home values on map<br><small id="lvsm">On</small></button>
   <button class="opt" id="motivtog">Daily motivation<br><small id="motivst">Off</small></button>
   <button class="opt" id="gsopt">Get started video<br><small>2-minute setup tour</small></button>
   <div class="sgrp">Account</div>
@@ -1038,7 +1050,7 @@ function initMap(){
     const ll=[p.coords.latitude,p.coords.longitude];
     if(!meMark){meMark=L.circleMarker(ll,{radius:8,color:"#2b7fff",weight:4,fillColor:"#fff",fillOpacity:1}).addTo(map);map.setView(ll,18)}else meMark.setLatLng(ll)},
     ()=>$("kmsg").textContent="Allow location for this site to see your white dot.",{enableHighAccuracy:true,maximumAge:2000});
-  drawPins();
+  drawPins();lvInit();
 }
 /* sold customers get a green dot + name label on the map automatically */
 let geoC=null,geoBusy=false,autoDots=[],mvTarget=null;
@@ -1086,6 +1098,71 @@ function tilesMode(m){
   return tiles(true)}
 $("ksat").onclick=()=>{mapMode=(mapMode+1)%3;map.removeLayer(base);base=tilesMode(mapMode).addTo(map);base.bringToBack();$("ksat").textContent=MAPNAMES[mapMode];$("kmsg").textContent=mapMode===0?"Satellite photos.":mapMode===1?"Satellite 2: a different photo source, sometimes newer.":"Streets: shows newer roads and lots that photos don't have yet."};
 $("kpin").onclick=()=>{if(!meMark){$("kmsg").textContent="Waiting for your location…";return}const ll=meMark.getLatLng();openPin({lat:ll.lat,lng:ll.lng})};
+
+/* ---- Home values on the knock map: free public tax parcel data, state by state ----
+   val = market or appraised value where the state publishes it. cut = default green cutoff for that state. */
+const LV_SRC=[
+ {st:"NC",nm:"North Carolina",b:[33.75,-84.33,36.59,-75.4],u:"https://services.gis.nc.gov/secure/rest/services/NC1Map_Parcels/MapServer/1",f:"parval",cut:700000},
+ {st:"NY",nm:"New York",b:[40.49,-79.77,45.02,-71.85],u:"https://services6.arcgis.com/EbVsqZ18sv1kVJ3k/arcgis/rest/services/NYS_Tax_Parcels_Public/FeatureServer/1",f:"FULL_MARKET_VAL",cut:800000},
+ {st:"NJ",nm:"New Jersey",b:[38.92,-75.57,41.36,-73.88],u:"https://services2.arcgis.com/XVOqAjTOJ5P6ngMu/arcgis/rest/services/Parcels_Composite_NJ_WM/FeatureServer/0",f:"NET_VALUE",cut:900000},
+ {st:"CT",nm:"Connecticut",b:[40.98,-73.73,42.05,-71.78],u:"https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/arcgis/rest/services/Connecticut_CAMA_and_Parcel_Layer/FeatureServer/0",f:"Appraised_Land,Appraised_Building,Appraised_Outbuilding",cut:800000},
+ {st:"MA",nm:"Massachusetts",b:[41.23,-73.51,42.89,-69.92],u:"https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0",f:"TOTAL_VAL",cut:1200000},
+ {st:"WI",nm:"Wisconsin",b:[42.49,-92.9,47.31,-86.7],u:"https://services3.arcgis.com/n6uYoouQZW75n5WI/arcgis/rest/services/Wisconsin_Statewide_Parcels_DB/FeatureServer/0",f:"ESTFMKVALUE",cut:600000},
+ {st:"UT",nm:"Utah",b:[36.99,-114.06,42.01,-109.04],u:"https://services1.arcgis.com/99lidPhWCzftIe9K/arcgis/rest/services/Parcels_Utah_LIR/FeatureServer/0",f:"TOTAL_MKT_VALUE",cut:1000000},
+ {st:"MT",nm:"Montana",b:[44.35,-116.05,49.01,-104.04],u:"https://gisservice.mt.gov/ArcGIS/rest/services/msdi_cadastral_map_v1/MapServer/1",f:"TotalValue",cut:900000}
+];
+const LV_Y="#f5c518",LV_G="#2fd36b",LV_MINZ=17;
+let lvLayer=null,lvTimer=null,lvSeq=0;
+const lvCfg=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(K("lotval"))||"null")}catch(e){}return Object.assign({on:true,lab:true,cut:null},c||{})};
+const lvPut=c=>{try{localStorage.setItem(K("lotval"),JSON.stringify(c))}catch(e){}};
+const lvMoney=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,"")+"M":"$"+Math.round(v/1e3)+"K";
+const lvVal=(s,a)=>s.f.split(",").reduce((t,k)=>t+(+a[k]||0),0);
+function lvSources(bb){return LV_SRC.filter(s=>!(bb.getSouth()>s.b[2]||bb.getNorth()<s.b[0]||bb.getWest()>s.b[3]||bb.getEast()<s.b[1]))}
+function lvLegend(html){const e=$("kvleg");if(!e)return;e.hidden=!html;e.innerHTML=html||""}
+async function lvQuery(s,env,sig){
+  const out=[];let off=0;
+  for(let pg=0;pg<4;pg++){
+    const q="where=1%3D1&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields="+s.f+"&returnGeometry=true&outSR=4326&geometryPrecision=6&resultOffset="+off+"&resultRecordCount=1000&f=json";
+    const r=await fetch(s.u+"/query?"+q,{signal:sig});if(!r.ok)throw new Error("http "+r.status);
+    const j=await r.json();if(j.error)throw new Error(j.error.message||"err");
+    (j.features||[]).forEach(f=>{if(f.geometry&&f.geometry.rings)out.push({v:lvVal(s,f.attributes||{}),r:f.geometry.rings})});
+    if(!j.exceededTransferLimit||!(j.features||[]).length)break;off+=j.features.length}
+  return out}
+function lvClear(){if(lvLayer)lvLayer.clearLayers()}
+async function lvRun(){
+  if(!mapReady)return;const c=lvCfg();$("kval").textContent=c.on?"Values on":"Values";
+  if(!c.on){lvClear();lvLegend("");return}
+  if(!lvLayer)lvLayer=L.layerGroup().addTo(map);
+  const bb=map.getBounds(),src=lvSources(bb);
+  if(map.getZoom()<LV_MINZ){lvClear();lvLegend(src.length?"Zoom in closer to see home values.":"");return}
+  if(!src.length){lvClear();lvLegend("Home values aren't available in this state yet.");return}
+  if(!navigator.onLine){lvLegend("Home values need a connection.");return}
+  const p=bb.pad(0.15),env=[p.getWest(),p.getSouth(),p.getEast(),p.getNorth()].map(n=>n.toFixed(6)).join(","),seq=++lvSeq;
+  if(window.lvAbort)window.lvAbort.abort();const ac=new AbortController();window.lvAbort=ac;
+  lvLegend("Loading home values…");
+  const res=await Promise.all(src.map(s=>lvQuery(s,env,ac.signal).then(f=>({s,f})).catch(e=>({s,f:null}))));
+  if(seq!==lvSeq)return;lvClear();
+  const showLab=c.lab&&map.getZoom()>=18;let n=0,failed=res.filter(x=>!x.f).length;
+  res.forEach(({s,f})=>{if(!f)return;const cut=c.cut||s.cut;
+    f.forEach(o=>{if(!(o.v>0))return;n++;
+      const col=o.v>=cut?LV_G:LV_Y,ll=o.r.map(rg=>rg.map(pt=>[pt[1],pt[0]]));
+      const pg=L.polygon(ll,{interactive:false,color:col,weight:1.5,opacity:.95,fillColor:col,fillOpacity:.16}).addTo(lvLayer);
+      if(showLab&&n<=400)pg.bindTooltip(lvMoney(o.v),{permanent:true,direction:"center",className:"kbval",interactive:false})})});
+  if(layer)layer.eachLayer(m=>m.bringToFront&&m.bringToFront());
+  const cuts=[...new Set(res.filter(x=>x.f).map(x=>c.cut||x.s.cut))];
+  if(!n){lvLegend(failed?"Couldn't load home values here right now.":"No home values on file for this area.");return}
+  lvLegend(`<span class="kvdot" style="background:${LV_G};margin-left:0"></span>${cuts.length===1?lvMoney(cuts[0])+"+":"Higher value"}<span class="kvdot" style="background:${LV_Y}"></span>${cuts.length===1?"Under "+lvMoney(cuts[0]):"Lower value"}<span style="opacity:.7"> · county tax values</span>`);
+}
+const lvSoon=()=>{clearTimeout(lvTimer);lvTimer=setTimeout(lvRun,450)};
+function lvInit(){if(window.lvHooked||!mapReady)return;window.lvHooked=true;map.on("moveend",lvSoon);lvSoon()}
+$("kval").onclick=()=>{const c=lvCfg();c.on=!c.on;lvPut(c);lvSm();lvRun()};
+function lvSm(){const c=lvCfg();$("lvsm").textContent=c.on?("On · green at "+(c.cut?lvMoney(c.cut)+"+":"each state's cutoff")):"Off"}
+$("lvopt").onclick=()=>{const c=lvCfg();$("lv_on").checked=c.on;$("lv_lab").checked=c.lab;$("lv_cut").value=c.cut||"";$("lv_d").hidden=true;
+  $("lv_auto").textContent="State cutoffs when blank: "+LV_SRC.map(s=>s.st+" "+lvMoney(s.cut)).join(" · ");$("sdlg").close();$("lvdlg").showModal()};
+$("lv_save").onclick=()=>{const n=parseInt(String($("lv_cut").value).replace(/[^0-9]/g,""),10);
+  lvPut({on:$("lv_on").checked,lab:$("lv_lab").checked,cut:n>0?n:null});$("lv_cut").value=n>0?n:"";$("lv_d").hidden=false;lvSm();lvRun()};
+$("lv_x").onclick=()=>$("lvdlg").close();
+lvSm();
 
 function setF(r){$("p_save").textContent=r==="Quoted"?"Save quote":"Save sale";$("p_dl").textContent=r==="Quoted"?"Follow-up date":"Date"}
 function openPinDlg(p){
@@ -1612,7 +1689,7 @@ $("qd_cancel").onclick=()=>$("qdlg").close();
 $("qd_save").onclick=()=>{if(!$("qd_name").value.trim()){$("qd_name").focus();return}
   if(quickAdd($("qd_name").value,$("qd_phone").value,$("qd_addr").value))$("qdlg").close()};
 /* ---- Settings ---- */
-$("biz").onclick=()=>{$("semail").textContent=user?user.email:"";$("bizname").value=lsGet(K("bizname"),"")||"";mvSt();instSettings();$("sdlg").showModal()};
+$("biz").onclick=()=>{$("semail").textContent=user?user.email:"";$("bizname").value=lsGet(K("bizname"),"")||"";mvSt();instSettings();lvSm();$("sdlg").showModal()};
 $("bizname").oninput=()=>lsSet(K("bizname"),$("bizname").value.trim());
 $("sclose").onclick=()=>$("sdlg").close();
 $("editbiz").onclick=()=>{$("sdlg").close();openOb(true)};
