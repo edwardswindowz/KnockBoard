@@ -380,9 +380,9 @@ html[data-theme=light] .gname{background:#fff}
     <div class="stats" id="kstats" style="margin-top:10px"></div>
   </div>
   <div id="tabW" hidden>
-    <div class="sub" id="wmsg" style="margin-bottom:6px">Tap Draw, then press and drag on the map to circle where you want to knock.</div>
+    <div class="sub" id="wmsg" style="margin-bottom:6px">Tap Draw, then draw around the area you want to knock.</div>
     <div id="wmap"></div>
-    <div class="wbar"><button id="wdraw">Draw circle</button><button id="wme">Find me</button><button id="wclr">Clear</button><button id="wsat">Satellite</button></div>
+    <div class="wbar"><button id="wdraw">Draw</button><button id="wme">Find me</button><button id="wclr">Clear</button><button id="wsat">Satellite</button></div>
     <div id="wlist">
       <div class="card wf" style="margin-top:10px">
         <div class="wl"><span>Home price</span><b id="wvl"></b></div>
@@ -2307,7 +2307,7 @@ $("list").addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(
 
 /* ---- Where to Knock: find neighborhoods from free county parcel data (NC for now) ---- */
 const STREETVIEW_KEY=""; // optional: paste a Google Street View Static API key (restricted to knockboard.org) for street photos of each house
-let wmap=null,wbase=null,wMe=null,wCirc=null,wDraw=false,wDown=null,wLayer=null,wMode=0,wRows=[],wGroups=[],wOpen=null,wSeq=0,wKey="";
+let wBig=false,wmap=null,wbase=null,wMe=null,wCirc=null,wDraw=false,wDown=null,wLayer=null,wMode=0,wRows=[],wGroups=[],wOpen=null,wSeq=0,wKey="";
 const wSrc=()=>LV_SRC.find(s=>s.st==="NC");
 const wCfg=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(K("wtkf"))||"null")}catch(e){}return Object.assign({v:(lvCfg().cut||700000),lot:0,cnt:5,gap:0,hk:true},c||{})};
 const wPut=c=>{try{localStorage.setItem(K("wtkf"),JSON.stringify(c))}catch(e){}};
@@ -2338,42 +2338,47 @@ function wtkInit(){
     ()=>{$("wmsg").textContent="Allow location for this site to see your blue dot."},{enableHighAccuracy:true,maximumAge:5000});
   const el=wmap.getContainer();
   el.addEventListener("pointerdown",e=>{if(!wDraw)return;e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId)}catch(x){}
-    wDown=wmap.mouseEventToLatLng(e);if(wCirc)wmap.removeLayer(wCirc);
-    wCirc=L.circle(wDown,{radius:5,color:"#2b7fff",weight:2,fillColor:"#2b7fff",fillOpacity:.12,interactive:false}).addTo(wmap)},true);
-  el.addEventListener("pointermove",e=>{if(!wDraw||!wDown)return;e.preventDefault();wCirc.setRadius(Math.min(3200,wDown.distanceTo(wmap.mouseEventToLatLng(e))))},true);
-  const up=()=>{if(!wDraw||!wDown)return;wDown=null;if(wCirc.getRadius()<80)wCirc.setRadius(500);wDrawMode(false);wmap.fitBounds(wCirc.getBounds(),{padding:[10,10]});wSearch()};
+    const ll=wmap.mouseEventToLatLng(e);if(wCirc){wmap.removeLayer(wCirc);wCirc=null}
+    wDown={pts:[ll],last:[e.clientX,e.clientY],line:L.polyline([ll],{color:"#2b7fff",weight:4,interactive:false}).addTo(wmap)}},true);
+  el.addEventListener("pointermove",e=>{if(!wDraw||!wDown)return;e.preventDefault();
+    if(Math.hypot(e.clientX-wDown.last[0],e.clientY-wDown.last[1])<4)return;wDown.last=[e.clientX,e.clientY];
+    const ll=wmap.mouseEventToLatLng(e);wDown.pts.push(ll);wDown.line.addLatLng(ll)},true);
+  const up=()=>{if(!wDraw||!wDown)return;const d=wDown;wDown=null;wmap.removeLayer(d.line);
+    if(d.pts.length<6){$("wmsg").textContent="That was too small. Draw a loop around the area with your finger.";return}
+    wCirc=L.polygon(d.pts,{color:"#2b7fff",weight:3,fillColor:"#2b7fff",fillOpacity:.12,interactive:false}).addTo(wmap);
+    wDrawMode(false);wmap.fitBounds(wCirc.getBounds(),{padding:[10,10]});wSearch()};
   el.addEventListener("pointerup",up,true);el.addEventListener("pointercancel",up,true);
   wShow();
 }
-function wDrawMode(on){wDraw=on;$("wdraw").classList.toggle("on",on);$("wdraw").textContent=on?"Cancel":"Draw circle";$("wmap").classList.toggle("drawing",on);
+function wDrawMode(on){wDraw=on;$("wdraw").classList.toggle("on",on);$("wdraw").textContent=on?"Cancel":"Draw";$("wmap").classList.toggle("drawing",on);
   ["dragging","touchZoom","doubleClickZoom","scrollWheelZoom","boxZoom"].forEach(k=>wmap[k]&&(on?wmap[k].disable():wmap[k].enable()));
-  $("wmsg").textContent=on?"Press where the middle should be, then drag outward. Up to 2 miles across.":wCirc?"Showing homes inside your circle.":"Tap Draw, then press and drag on the map to circle where you want to knock."}
+  $("wmsg").textContent=on?"Draw around the area with your finger, like on a notepad. Let go to finish.":wCirc?"Showing homes inside your drawing. Tap Draw to redo it.":"Tap Draw, then draw around the area you want to knock."}
 $("wdraw").onclick=()=>{if(!wmap)return;wDrawMode(!wDraw)};
 $("wme").onclick=()=>{if(wMe)wmap.setView(wMe.getLatLng(),16);else $("wmsg").textContent="Waiting for your location…"};
 $("wclr").onclick=()=>{if(wCirc){wmap.removeLayer(wCirc);wCirc=null}wRows=[];wGroups=[];wKey="";wOpen=null;wDrawMode(false);wShow()};
 $("wsat").onclick=()=>{wMode=(wMode+1)%3;wmap.removeLayer(wbase);wbase=tilesMode(wMode).addTo(wmap);wbase.bringToBack();$("wsat").textContent=MAPNAMES[wMode]};
 async function wSearch(){
   if(!wCirc){wShow();return}
-  const c=wCfg(),ctr=wCirc.getLatLng(),rad=wCirc.getRadius(),s=wSrc();
+  const c=wCfg(),bb=wCirc.getBounds(),ctr=bb.getCenter(),poly=wCirc.getLatLngs()[0].map(p=>[p.lat,p.lng]),s=wSrc();
   if(!(ctr.lat>=s.b[0]&&ctr.lat<=s.b[2]&&ctr.lng>=s.b[1]&&ctr.lng<=s.b[3])){wRows=[];wGroups=[];$("wres").innerHTML='<div class="card sub">Where to Knock works in North Carolina for now. More states are coming.</div>';$("wrs").textContent="";return}
   if(!navigator.onLine){$("wres").innerHTML='<div class="card sub">Where to Knock needs a connection.</div>';return}
-  const key=[ctr.lat.toFixed(5),ctr.lng.toFixed(5),Math.round(rad),c.v,c.lot].join("|");if(key===wKey){wShow();return}
-  const seq=++wSeq,bb=ctr.toBounds(rad*2),env=[bb.getWest(),bb.getSouth(),bb.getEast(),bb.getNorth()].map(n=>n.toFixed(5)).join(",");
+  const key=[bb.toBBoxString(),poly.length,c.v,c.lot].join("|");if(key===wKey){wShow();return}
+  const seq=++wSeq,env=[bb.getWest(),bb.getSouth(),bb.getEast(),bb.getNorth()].map(n=>n.toFixed(5)).join(",");
   const where=encodeURIComponent("parval>="+c.v+" AND improvval>0"+(c.lot?" AND gisacres>="+c.lot:""));
-  $("wres").innerHTML='<div class="card sub">Finding homes in your circle…</div>';$("wrs").textContent="";
+  $("wres").innerHTML='<div class="card sub">Finding homes in your area…</div>';$("wrs").textContent="";
   const rows=[];
   try{let off=0;
-    for(let pg=0;pg<5;pg++){
+    let more=false;for(let pg=0;pg<10;pg++){
       const q="where="+where+"&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=siteadd,scity,parval,gisacres,structyear,subdivisio,saddstr,saddsttyp&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0001&resultOffset="+off+"&resultRecordCount=2000&f=json";
       const r=await fetch(s.u+"/query?"+q);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();if(j.error)throw new Error(j.error.message||"err");
       (j.features||[]).forEach(f=>{const a=f.attributes||{},g=f.geometry;if(!g||!g.rings||!a.siteadd)return;const ll=lvCenter(g.rings),p=L.latLng(ll[0],ll[1]);
-        if(p.distanceTo(ctr)>rad)return;
+        if(!wIn(ll[0],ll[1],poly))return;
         rows.push({lat:ll[0],lng:ll[1],a:wTitle(a.siteadd),c:wTitle(a.scity),v:a.parval,ac:Math.round((a.gisacres||0)*100)/100,y:a.structyear||0,
           sub:String(a.subdivisio||"").trim(),st:wTitle([a.saddstr,a.saddsttyp].filter(Boolean).join(" "))})});
-      if(!j.exceededTransferLimit||!(j.features||[]).length)break;off+=j.features.length}
+      more=!!j.exceededTransferLimit;if(!more||!(j.features||[]).length)break;off+=j.features.length}
   }catch(e){if(seq===wSeq)$("wres").innerHTML='<div class="card sub">Couldn\'t load county records right now. Try again in a minute.</div>';return}
   if(seq!==wSeq)return;
-  wRows=rows;wKey=key;
+  wRows=rows;wKey=key;wBig=more;
   const m={};rows.forEach(h=>{const sb=h.sub&&!/^(none|n\/?a|unknown|no subdivision|0)$/i.test(h.sub)?wTitle(h.sub):"";
     const k=sb?"s|"+sb:"t|"+h.st+"|"+h.c;(m[k]=m[k]||{name:sb||h.st,street:!sb,c:h.c,h:[]}).h.push(h)});
   wGroups=Object.values(m).filter(g=>g.name).map(g=>{
@@ -2382,10 +2387,11 @@ async function wSearch(){
     g.gap=n>1?Math.round(nn[Math.floor(nn.length/2)]):999;return g});
   wShow();
 }
+function wIn(y,x,P){let inside=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const yi=P[i][0],xi=P[i][1],yj=P[j][0],xj=P[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside}return inside}
 function wKnocked(){const set=new Set(),cell=(a,b)=>Math.round(a/0.0004)+":"+Math.round(b/0.0004);
   pins.forEach(p=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)set.add(cell(p.lat+i*0.0004,p.lng+j*0.0004))});
   return h=>{if(!set.has(cell(h.lat,h.lng)))return false;return pins.some(p=>Math.abs(p.lat-h.lat)<0.00025&&Math.abs(p.lng-h.lng)<0.0003)}}
-function wList(){const c=wCfg(),kn=c.hk?wKnocked():()=>false,me=wMe?wMe.getLatLng():(wCirc?wCirc.getLatLng():null);
+function wList(){const c=wCfg(),kn=c.hk?wKnocked():()=>false,me=wMe?wMe.getLatLng():(wCirc?wCirc.getBounds().getCenter():null);
   return wGroups.map(g=>{const m=g.h.filter(h=>!kn(h));return Object.assign({},g,{m,score:m.length*(250/Math.max(g.gap,60)),mi:me?me.distanceTo(g.ll)/1609.34:0})})
    .filter(g=>g.m.length>=c.cnt&&(!c.gap||g.gap<=c.gap)).sort((a,b)=>b.score-a.score).slice(0,30)}
 function wAvg(a,k){return a.length?a.reduce((t,h)=>t+h[k],0)/a.length:0}
@@ -2393,13 +2399,13 @@ function wShow(){
   if(!wmap)return;wLayer.clearLayers();
   if(wOpen){wDetail();return}
   $("wlist").hidden=false;$("wdet").hidden=true;
-  if(!wCirc){$("wrt").textContent="Neighborhoods";$("wrs").textContent="";$("wres").innerHTML='<div class="card sub">Draw a circle on the map to find neighborhoods that fit your filters.</div>';return}
+  if(!wCirc){$("wrt").textContent="Neighborhoods";$("wrs").textContent="";$("wres").innerHTML='<div class="card sub">Draw around an area on the map to find neighborhoods that fit your filters.</div>';return}
   if(!wKey)return;
   const L2=wList(),homes=L2.reduce((t,g)=>t+g.m.length,0);
-  $("wrt").textContent=L2.length+" neighborhood"+(L2.length===1?"":"s")+" · "+homes+" homes";$("wrs").textContent=L2.length?"Best first":"";
+  $("wrt").textContent=L2.length+" neighborhood"+(L2.length===1?"":"s")+" · "+homes+" homes";$("wrs").textContent=wBig?"Big area: first 20,000 homes":L2.length?"Best first":"";
   L2.forEach((g,i)=>{g.m.forEach(h=>L.circleMarker([h.lat,h.lng],{radius:4,color:"#fff",weight:1,fillColor:"#fff",fillOpacity:.9,interactive:false}).addTo(wLayer));
     L.marker(g.ll,{icon:L.divIcon({className:"",html:`<div class="wnum">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).on("click",()=>{wOpen=g;wShow()}).addTo(wLayer)});
-  if(!L2.length){$("wres").innerHTML='<div class="card sub">Nothing matches in this circle. Draw a bigger circle, lower the price, or pick a smaller group size.</div>';return}
+  if(!L2.length){$("wres").innerHTML='<div class="card sub">Nothing matches in this area. Draw a bigger area, lower the price, or pick a smaller group size.</div>';return}
   $("wres").innerHTML=L2.map((g,i)=>`<button type="button" class="wres" data-i="${i}"><div class="wt"><div class="wrk">${i+1}</div><div style="flex:1;min-width:0">
     <div><span class="wn">${esc(g.name)}</span>${i===0?'<span class="wbest">Best match</span>':""}</div>
     <div class="sub">${esc(g.c||"")}${g.street?" · street":""} · ${g.mi.toFixed(1)} mi away</div>
