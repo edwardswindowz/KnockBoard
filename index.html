@@ -2371,11 +2371,13 @@ async function wSearch0(){
   let more=false;
   try{let off=0;
     for(let pg=0;pg<10;pg++){
-      const q="where="+where+"&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=siteadd,scity,parval,gisacres,structyear,subdivisio,saddstr,saddsttyp&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0001&resultOffset="+off+"&resultRecordCount=2000&f=json";
+      const q="where="+where+"&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=siteadd,saddno,saddpref,saddstr,saddsttyp,saddstsuf,scity,parval,gisacres,structyear,subdivisio,parusedesc&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0001&resultOffset="+off+"&resultRecordCount=2000&f=json";
       const r=await fetch(s.u+"/query?"+q);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();if(j.error)throw new Error(j.error.message||"err");
-      (j.features||[]).forEach(f=>{const a=f.attributes||{},g=f.geometry;if(!g||!g.rings||!a.siteadd)return;const ll=lvCenter(g.rings),p=L.latLng(ll[0],ll[1]);
-        if(!wIn(ll[0],ll[1],poly))return;
-        rows.push({lat:ll[0],lng:ll[1],a:wTitle(a.siteadd),c:wTitle(a.scity),v:a.parval,ac:Math.round((a.gisacres||0)*100)/100,y:a.structyear||0,
+      (j.features||[]).forEach(f=>{const a=f.attributes||{},g=f.geometry;if(!g||!g.rings)return;
+        const ad=String(a.siteadd||"").trim()||(a.saddno&&a.saddstr?[a.saddno,a.saddpref,a.saddstr,a.saddsttyp,a.saddstsuf].filter(x=>x&&String(x).trim()).join(" "):"");
+        if(!ad||wNotHome.test(String(a.parusedesc||"")))return;
+        const ll=lvCenter(g.rings);if(!wIn(ll[0],ll[1],poly))return;
+        rows.push({lat:ll[0],lng:ll[1],a:wTitle(ad),c:wTitle(a.scity),v:a.parval,ac:Math.round((a.gisacres||0)*100)/100,y:a.structyear||0,
           sub:String(a.subdivisio||"").trim(),st:wTitle([a.saddstr,a.saddsttyp].filter(Boolean).join(" "))})});
       more=!!j.exceededTransferLimit;if(!more||!(j.features||[]).length)break;off+=j.features.length}
   }catch(e){if(seq===wSeq)$("wres").innerHTML='<div class="card sub">Couldn\'t load county records right now. Try again in a minute.</div>';return}
@@ -2389,6 +2391,7 @@ async function wSearch0(){
     g.gap=n>1?Math.round(nn[Math.floor(nn.length/2)]):999;return g});
   wShow();
 }
+const wNotHome=/^(ind|com|apart|exem|off|ret)|indust|commerc|apartment|office|retail|exempt|church|warehouse|hotel|motel|vacant/i;
 function wIn(y,x,P){let inside=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const yi=P[i][0],xi=P[i][1],yj=P[j][0],xj=P[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside}return inside}
 function wKnocked(){const set=new Set(),cell=(a,b)=>Math.round(a/0.0004)+":"+Math.round(b/0.0004);
   pins.forEach(p=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)set.add(cell(p.lat+i*0.0004,p.lng+j*0.0004))});
