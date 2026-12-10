@@ -2399,6 +2399,9 @@ function wKnocked(){const set=new Set(),cell=(a,b)=>Math.round(a/0.0004)+":"+Mat
 function wList(){const c=wCfg(),kn=c.hk?wKnocked():()=>false,me=wMe?wMe.getLatLng():(wCirc?wCirc.getBounds().getCenter():null);
   return wGroups.map(g=>{const m=g.h.filter(h=>!kn(h));return Object.assign({},g,{m,score:m.length*(250/Math.max(g.gap,60)),mi:me?me.distanceTo(g.ll)/1609.34:0})})
    .filter(g=>g.m.length>=c.cnt&&(!c.gap||g.gap<=c.gap)).sort((a,b)=>b.score-a.score).slice(0,30)}
+/* houses already knocked show in their Knocking map color (green sold, orange not home, red no, etc.) */
+function wKnockDots(r){if(!wCirc||!Array.isArray(pins))return;const poly=wCirc.getLatLngs()[0].map(p=>[p.lat,p.lng]);
+  pins.forEach(p=>{if(!wIn(p.lat,p.lng,poly))return;L.circleMarker([p.lat,p.lng],{radius:r,color:"#fff",weight:2,fillColor:COL[kindOf(p)]||"#888",fillOpacity:1,interactive:false}).addTo(wLayer)})}
 function wAvg(a,k){return a.length?a.reduce((t,h)=>t+h[k],0)/a.length:0}
 function wShow(){
   if(!wmap)return;wLayer.clearLayers();
@@ -2410,6 +2413,7 @@ function wShow(){
   $("wrt").textContent=L2.length+" neighborhood"+(L2.length===1?"":"s")+" · "+homes+" homes";$("wrs").textContent=wBig?"Big area: first 20,000 homes":L2.length?"Best first":"";
   L2.forEach((g,i)=>{g.m.forEach(h=>L.circleMarker([h.lat,h.lng],{radius:4,color:"#fff",weight:1,fillColor:"#fff",fillOpacity:.9,interactive:false}).addTo(wLayer));
     L.marker(g.ll,{icon:L.divIcon({className:"",html:`<div class="wnum">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).on("click",()=>{wOpen=g;wShow()}).addTo(wLayer)});
+  wKnockDots(5);
   if(!L2.length){$("wres").innerHTML='<div class="card sub">Nothing matches in this area. Draw a bigger area, lower the price, or pick a smaller group size.</div>';return}
   $("wres").innerHTML=L2.map((g,i)=>`<button type="button" class="wres" data-i="${i}"><div class="wt"><div class="wrk">${i+1}</div><div style="flex:1;min-width:0">
     <div><span class="wn">${esc(g.name)}</span>${i===0?'<span class="wbest">Best match</span>':""}</div>
@@ -2422,6 +2426,7 @@ function wDetail(){
   const g=wOpen,c=wCfg(),kn=c.hk?wKnocked():()=>false,m=g.h.filter(h=>!kn(h)).sort((a,b)=>b.v-a.v),plan=wPlan(),inPlan=m.filter(h=>plan.some(p=>p.a===h.a)).length;
   $("wlist").hidden=true;$("wdet").hidden=false;
   m.forEach(h=>L.circleMarker([h.lat,h.lng],{radius:6,color:"#2b7fff",weight:3,fillColor:"#fff",fillOpacity:1,interactive:false}).addTo(wLayer));
+  wKnockDots(8);
   if(m.length)wmap.fitBounds(L.latLngBounds(m.map(h=>[h.lat,h.lng])),{padding:[30,30],maxZoom:18});
   $("wdet").innerHTML=`<div class="row" style="align-items:center;margin-top:10px;gap:8px"><button id="wback">Back</button><b style="flex:1;font-size:17px">${esc(g.name)}</b></div>
     <div class="sub" style="margin-top:4px">${esc(g.c||"")} · ${g.gap<999?"~"+g.gap+" ft between houses":"1 home"}</div>
