@@ -45,7 +45,7 @@ dialog{border:1px solid var(--b);border-radius:16px;padding:16px;width:min(94vw,
 dialog::backdrop{background:#000b}
 #gsbar{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0d3a2a,#0a0a0a);border:1px solid #2fbf7a66;border-radius:16px;padding:10px 10px 10px 12px;margin:0 0 12px}#gsbar[hidden]{display:none}#gsbar .ib-i{font-size:26px}#gsbar .ib-t{flex:1;min-width:0}#gsbar .ib-t b{display:block;font-size:14px}#gsbar .ib-t small{color:#9aa6bd;font-size:12px}#gsbar .pri{padding:9px 14px;font-size:14px;border-radius:12px}#gsbar #gsx{background:none;border:none;color:#8c97ad;font-size:16px;padding:6px}#gsdlg video{width:100%;max-height:68vh;border-radius:14px;background:#000;display:block}
 .hlp{margin:6px 0 2px;font-size:13px}.hlp summary{color:#6aa5ff;cursor:pointer;font-weight:700;list-style:none}.hlp summary::-webkit-details-marker{display:none}.hlp ol{margin:8px 0 4px;padding-left:20px;color:#b9c3d6;line-height:1.5}.hlp li{margin:3px 0}.hlp .tip{color:#9aa6bd;font-size:12px;margin-top:4px}
-.kbname{background:#0b1220e6;color:#fff;border:1.5px solid #2f9e44;font-weight:800;font-size:12px;padding:2px 7px;border-radius:9px;box-shadow:0 2px 8px #0008;white-space:nowrap}.kbname:before{display:none}.nolab .kbname{display:none}.kbval{background:#0b1220cc;color:#fff;border:0;font-weight:700;font-size:11px;padding:1px 5px;border-radius:6px;box-shadow:none;white-space:nowrap}.kbval:before{display:none}.kvdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px}#mvbar[hidden]{display:none!important}
+.kbname{background:#0b1220e6;color:#fff;border:1.5px solid #2f9e44;font-weight:800;font-size:12px;padding:2px 7px;border-radius:9px;box-shadow:0 2px 8px #0008;white-space:nowrap}.kbname:before{display:none}.nolab .kbname{display:none}.kbval{pointer-events:none}.kbval b{display:inline-block;transform:translate(-50%,-50%);background:#0b1220d9;font-weight:800;font-size:12px;padding:1px 6px;border-radius:7px;white-space:nowrap;line-height:16px}.kvdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px}#mvbar[hidden]{display:none!important}
 .rbar{display:flex;align-items:center;gap:8px;margin:-2px 0 8px;padding-bottom:8px;border-bottom:1px dashed var(--b)}.rbar .grip{font-size:26px;line-height:1;padding:2px 12px;color:var(--m);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.rbar button{padding:6px 14px;font-size:15px}.card.dragging{opacity:.45}.card.dropb{box-shadow:0 -3px 0 var(--a)}.card.dropa{box-shadow:0 3px 0 var(--a)}
 #instbar{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#10224a,#0a0a0a);border:1px solid #2b7fff66;border-radius:16px;padding:10px 10px 10px 12px;margin:0 0 12px}
 #instbar[hidden]{display:none}
@@ -492,9 +492,8 @@ html[data-theme=light] .gname{background:#fff}
 </dialog>
 <dialog id="lvdlg">
   <h2 style="margin:0 0 4px;font-size:19px">Home values on map</h2>
-  <div class="sub" style="margin-bottom:10px">On the door knocking map, lots are outlined from free public county tax records. Green lots are at or above your cutoff, yellow lots are below it. Zoom in close to a street to see them. Works in NC, NY (most counties), NJ, CT, MA, WI, UT and MT so far.</div>
+  <div class="sub" style="margin-bottom:10px">On the door knocking map, each house shows its value from free public county tax records. Green prices are at or above your cutoff, yellow prices are below it. Zoom in close to a street to see them. Works in NC, NY (most counties), NJ, CT, MA, WI, UT and MT so far.</div>
   <label class="chk" style="display:flex;gap:10px;align-items:center;margin:8px 0;text-transform:none;letter-spacing:0;font-size:14px;font-weight:400"><input type="checkbox" id="lv_on" style="width:20px;height:20px;flex:none">Show home values on the map</label>
-  <label class="chk" style="display:flex;gap:10px;align-items:center;margin:8px 0;text-transform:none;letter-spacing:0;font-size:14px;font-weight:400"><input type="checkbox" id="lv_lab" style="width:20px;height:20px;flex:none">Show the value on each lot when zoomed in</label>
   <label>Green cutoff <span style="text-transform:none;letter-spacing:0">(leave blank to use the setting for each state)</span></label><input id="lv_cut" inputmode="numeric" placeholder="e.g. 700000" autocomplete="off">
   <div class="sub" id="lv_auto" style="margin-top:6px"></div>
   <div class="savrow"><button class="pri" id="lv_save">Save</button><span class="savd" id="lv_d" hidden>Saved</span></div>
@@ -1113,7 +1112,7 @@ const LV_SRC=[
 ];
 const LV_Y="#f5c518",LV_G="#2fd36b",LV_MINZ=17;
 let lvLayer=null,lvTimer=null,lvSeq=0;
-const lvCfg=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(K("lotval"))||"null")}catch(e){}return Object.assign({on:true,lab:true,cut:null},c||{})};
+const lvCfg=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(K("lotval"))||"null")}catch(e){}return Object.assign({on:true,cut:null},c||{})};
 const lvPut=c=>{try{localStorage.setItem(K("lotval"),JSON.stringify(c))}catch(e){}};
 const lvMoney=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,"")+"M":"$"+Math.round(v/1e3)+"K";
 const lvVal=(s,a)=>s.f.split(",").reduce((t,k)=>t+(+a[k]||0),0);
@@ -1122,45 +1121,52 @@ function lvLegend(html){const e=$("kvleg");if(!e)return;e.hidden=!html;e.innerHT
 async function lvQuery(s,env,sig){
   const out=[];let off=0;
   for(let pg=0;pg<4;pg++){
-    const q="where=1%3D1&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields="+s.f+"&returnGeometry=true&outSR=4326&geometryPrecision=6&resultOffset="+off+"&resultRecordCount=1000&f=json";
+    const q="where=1%3D1&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields="+s.f+"&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00008&resultOffset="+off+"&resultRecordCount=1000&f=json";
     const r=await fetch(s.u+"/query?"+q,{signal:sig});if(!r.ok)throw new Error("http "+r.status);
     const j=await r.json();if(j.error)throw new Error(j.error.message||"err");
     (j.features||[]).forEach(f=>{if(f.geometry&&f.geometry.rings)out.push({v:lvVal(s,f.attributes||{}),r:f.geometry.rings})});
     if(!j.exceededTransferLimit||!(j.features||[]).length)break;off+=j.features.length}
   return out}
 function lvClear(){if(lvLayer)lvLayer.clearLayers()}
-async function lvRun(){
+let lvHave=null,lvLast=null; // lvHave: bounds already loaded, lvLast: parsed labels for them
+function lvCenter(r){const g=r[0];let x=0,y=0,a=0;for(let i=0,j=g.length-1;i<g.length;j=i++){const f=g[j][0]*g[i][1]-g[i][0]*g[j][1];a+=f;x+=(g[j][0]+g[i][0])*f;y+=(g[j][1]+g[i][1])*f}
+  if(Math.abs(a)<1e-14){let sx=0,sy=0;g.forEach(p=>{sx+=p[0];sy+=p[1]});return[sy/g.length,sx/g.length]}a*=3;return[y/a,x/a]}
+function lvDraw(){
+  lvClear();if(!lvLast)return;const c=lvCfg(),bb=map.getBounds().pad(0.1),ctr=map.getCenter();
+  const vis=lvLast.filter(o=>bb.contains(o.ll)).sort((a,b)=>ctr.distanceTo(a.ll)-ctr.distanceTo(b.ll)).slice(0,250);
+  vis.forEach(o=>{const col=o.v>=(c.cut||o.cut)?LV_G:LV_Y;
+    L.marker(o.ll,{interactive:false,keyboard:false,icon:L.divIcon({className:"kbval",html:`<b style="color:${col}">${lvMoney(o.v)}</b>`,iconSize:[0,0]})}).addTo(lvLayer)});
+  const cuts=[...new Set(lvLast.map(o=>c.cut||o.cut))];
+  if(!lvLast.length){lvLegend(lvFail?"Couldn't load home values here right now.":"No home values on file for this area.");return}
+  lvLegend(`<span class="kvdot" style="background:${LV_G};margin-left:0"></span>${cuts.length===1?lvMoney(cuts[0])+"+":"Higher value"}<span class="kvdot" style="background:${LV_Y}"></span>${cuts.length===1?"Under "+lvMoney(cuts[0]):"Lower value"}<span style="opacity:.7"> · county tax values</span>`);
+}
+let lvFail=0;
+async function lvRun(force){
   if(!mapReady)return;const c=lvCfg();$("kval").textContent=c.on?"Values on":"Values";
   if(!c.on){lvClear();lvLegend("");return}
   if(!lvLayer)lvLayer=L.layerGroup().addTo(map);
   const bb=map.getBounds(),src=lvSources(bb);
   if(map.getZoom()<LV_MINZ){lvClear();lvLegend(src.length?"Zoom in closer to see home values.":"");return}
   if(!src.length){lvClear();lvLegend("Home values aren't available in this state yet.");return}
+  if(!force&&lvHave&&lvHave.contains(bb)){lvDraw();return}
   if(!navigator.onLine){lvLegend("Home values need a connection.");return}
-  const p=bb.pad(0.15),env=[p.getWest(),p.getSouth(),p.getEast(),p.getNorth()].map(n=>n.toFixed(6)).join(","),seq=++lvSeq;
+  const p=bb.pad(0.35),env=[p.getWest(),p.getSouth(),p.getEast(),p.getNorth()].map(n=>n.toFixed(5)).join(","),seq=++lvSeq;
   if(window.lvAbort)window.lvAbort.abort();const ac=new AbortController();window.lvAbort=ac;
-  lvLegend("Loading home values…");
+  if(!lvLast||!lvLast.length)lvLegend("Loading home values…");
   const res=await Promise.all(src.map(s=>lvQuery(s,env,ac.signal).then(f=>({s,f})).catch(e=>({s,f:null}))));
-  if(seq!==lvSeq)return;lvClear();
-  const showLab=c.lab&&map.getZoom()>=18;let n=0,failed=res.filter(x=>!x.f).length;
-  res.forEach(({s,f})=>{if(!f)return;const cut=c.cut||s.cut;
-    f.forEach(o=>{if(!(o.v>0))return;n++;
-      const col=o.v>=cut?LV_G:LV_Y,ll=o.r.map(rg=>rg.map(pt=>[pt[1],pt[0]]));
-      const pg=L.polygon(ll,{interactive:false,color:col,weight:1.5,opacity:.95,fillColor:col,fillOpacity:.16}).addTo(lvLayer);
-      if(showLab&&n<=400)pg.bindTooltip(lvMoney(o.v),{permanent:true,direction:"center",className:"kbval",interactive:false})})});
-  if(layer)layer.eachLayer(m=>m.bringToFront&&m.bringToFront());
-  const cuts=[...new Set(res.filter(x=>x.f).map(x=>c.cut||x.s.cut))];
-  if(!n){lvLegend(failed?"Couldn't load home values here right now.":"No home values on file for this area.");return}
-  lvLegend(`<span class="kvdot" style="background:${LV_G};margin-left:0"></span>${cuts.length===1?lvMoney(cuts[0])+"+":"Higher value"}<span class="kvdot" style="background:${LV_Y}"></span>${cuts.length===1?"Under "+lvMoney(cuts[0]):"Lower value"}<span style="opacity:.7"> · county tax values</span>`);
+  if(seq!==lvSeq)return;
+  lvFail=res.filter(x=>!x.f).length;const out=[];
+  res.forEach(({s,f})=>{(f||[]).forEach(o=>{if(o.v>0&&o.r&&o.r[0]&&o.r[0].length)out.push({v:o.v,cut:s.cut,ll:L.latLng(lvCenter(o.r))})})});
+  lvLast=out;lvHave=lvFail?null:p;lvDraw();
 }
 const lvSoon=()=>{clearTimeout(lvTimer);lvTimer=setTimeout(lvRun,450)};
 function lvInit(){if(window.lvHooked||!mapReady)return;window.lvHooked=true;map.on("moveend",lvSoon);lvSoon()}
 $("kval").onclick=()=>{const c=lvCfg();c.on=!c.on;lvPut(c);lvSm();lvRun()};
 function lvSm(){const c=lvCfg();$("lvsm").textContent=c.on?("On · green at "+(c.cut?lvMoney(c.cut)+"+":"each state's cutoff")):"Off"}
-$("lvopt").onclick=()=>{const c=lvCfg();$("lv_on").checked=c.on;$("lv_lab").checked=c.lab;$("lv_cut").value=c.cut||"";$("lv_d").hidden=true;
+$("lvopt").onclick=()=>{const c=lvCfg();$("lv_on").checked=c.on;$("lv_cut").value=c.cut||"";$("lv_d").hidden=true;
   $("lv_auto").textContent="State cutoffs when blank: "+LV_SRC.map(s=>s.st+" "+lvMoney(s.cut)).join(" · ");$("sdlg").close();$("lvdlg").showModal()};
 $("lv_save").onclick=()=>{const n=parseInt(String($("lv_cut").value).replace(/[^0-9]/g,""),10);
-  lvPut({on:$("lv_on").checked,lab:$("lv_lab").checked,cut:n>0?n:null});$("lv_cut").value=n>0?n:"";$("lv_d").hidden=false;lvSm();lvRun()};
+  lvPut({on:$("lv_on").checked,cut:n>0?n:null});$("lv_cut").value=n>0?n:"";$("lv_d").hidden=false;lvSm();lvRun()};
 $("lv_x").onclick=()=>$("lvdlg").close();
 lvSm();
 
