@@ -2357,7 +2357,8 @@ $("wdraw").onclick=()=>{if(!wmap)return;wDrawMode(!wDraw)};
 $("wme").onclick=()=>{if(wMe)wmap.setView(wMe.getLatLng(),16);else $("wmsg").textContent="Waiting for your location…"};
 $("wclr").onclick=()=>{if(wCirc){wmap.removeLayer(wCirc);wCirc=null}wRows=[];wGroups=[];wKey="";wOpen=null;wDrawMode(false);wShow()};
 $("wsat").onclick=()=>{wMode=(wMode+1)%3;wmap.removeLayer(wbase);wbase=tilesMode(wMode).addTo(wmap);wbase.bringToBack();$("wsat").textContent=MAPNAMES[wMode]};
-async function wSearch(){
+function wSearch(){const q=wSeq;return wSearch0().catch(e=>{console.error(e);if(wSeq===q+1||wSeq===q)$("wres").innerHTML='<div class="card sub">Something went wrong loading this area. Tap Clear and draw it again.</div>'})}
+async function wSearch0(){
   if(!wCirc){wShow();return}
   const c=wCfg(),bb=wCirc.getBounds(),ctr=bb.getCenter(),poly=wCirc.getLatLngs()[0].map(p=>[p.lat,p.lng]),s=wSrc();
   if(!(ctr.lat>=s.b[0]&&ctr.lat<=s.b[2]&&ctr.lng>=s.b[1]&&ctr.lng<=s.b[3])){wRows=[];wGroups=[];$("wres").innerHTML='<div class="card sub">Where to Knock works in North Carolina for now. More states are coming.</div>';$("wrs").textContent="";return}
@@ -2367,8 +2368,9 @@ async function wSearch(){
   const where=encodeURIComponent("parval>="+c.v+" AND improvval>0"+(c.lot?" AND gisacres>="+c.lot:""));
   $("wres").innerHTML='<div class="card sub">Finding homes in your area…</div>';$("wrs").textContent="";
   const rows=[];
+  let more=false;
   try{let off=0;
-    let more=false;for(let pg=0;pg<10;pg++){
+    for(let pg=0;pg<10;pg++){
       const q="where="+where+"&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=siteadd,scity,parval,gisacres,structyear,subdivisio,saddstr,saddsttyp&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0001&resultOffset="+off+"&resultRecordCount=2000&f=json";
       const r=await fetch(s.u+"/query?"+q);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();if(j.error)throw new Error(j.error.message||"err");
       (j.features||[]).forEach(f=>{const a=f.attributes||{},g=f.geometry;if(!g||!g.rings||!a.siteadd)return;const ll=lvCenter(g.rings),p=L.latLng(ll[0],ll[1]);
