@@ -387,12 +387,16 @@ html[data-theme=light] .gname{background:#fff}
       <div class="card wf" style="margin-top:10px">
         <div class="wl"><span>Home price</span><b id="wvl"></b></div>
         <input type="range" id="wv" min="200000" max="2000000" step="50000">
+        <div class="sub" style="font-size:12px;margin-top:-2px">Lowest price</div>
+        <input type="range" id="wvx" min="300000" max="3000000" step="50000">
+        <div class="sub" style="font-size:12px;margin-top:-2px">Highest price (all the way right means no max)</div>
+        <div class="wl"><span>Year built</span></div><div class="wp" id="wyr"></div>
         <div class="wl"><span>Land</span></div><div class="wp" id="wlot"></div>
         <div class="wl"><span>Houses in the group</span></div><div class="wp" id="wcnt"></div>
         <div class="wl"><span>How close together</span></div><div class="wp" id="wgap"></div>
         <label class="wsw" style="color:var(--t);font-size:14px;margin:14px 0 0"><span><b>Hide houses already knocked</b><br><small class="sub">From your Knocking map</small></span><input type="checkbox" id="whk"></label>
       </div>
-      <div class="sec"><h3 id="wrt">Neighborhoods</h3><span class="sub" id="wrs"></span></div>
+      <div class="sec"><h3 id="wrt">Clusters</h3><span class="sub" id="wrs"></span></div>
       <div id="wres"></div>
       <div class="sub" style="margin:6px 2px 14px">Prices are county tax values, which often run lower than Zillow.</div>
     </div>
@@ -2309,7 +2313,10 @@ $("list").addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(
 const STREETVIEW_KEY=""; // optional: paste a Google Street View Static API key (restricted to knockboard.org) for street photos of each house
 let wBig=false,wmap=null,wbase=null,wMe=null,wCirc=null,wDraw=false,wDown=null,wLayer=null,wMode=0,wRows=[],wGroups=[],wOpen=null,wSeq=0,wKey="";
 const wSrc=()=>LV_SRC.find(s=>s.st==="NC");
-const wCfg=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(K("wtkf"))||"null")}catch(e){}return Object.assign({v:(lvCfg().cut||700000),lot:0,cnt:5,gap:0,hk:true},c||{})};
+const wCfg=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(K("wtkf"))||"null")}catch(e){}
+  const r=Object.assign({v:(lvCfg().cut||700000),vx:0,lot:0,yr:0,cnt:5,gap:600,hk:true},c||{});
+  if(!r.gap)r.gap=600;if(r.vx&&r.vx<=r.v)r.vx=0;return r};
+const WMAX=3000000;
 const wPut=c=>{try{localStorage.setItem(K("wtkf"),JSON.stringify(c))}catch(e){}};
 const wPlan=()=>{try{return JSON.parse(localStorage.getItem(K("wtkp"))||"[]")}catch(e){return[]}};
 const wPlanPut=a=>{try{localStorage.setItem(K("wtkp"),JSON.stringify(a))}catch(e){}};
@@ -2320,13 +2327,15 @@ function wPhoto(h){
   const dx=0.00032,dy=0.00024;
   return"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox="+[h.lng-dx,h.lat-dy,h.lng+dx,h.lat+dy].map(n=>n.toFixed(6)).join(",")+"&bboxSR=4326&size=400,300&format=jpg&f=image"}
 function wPills(id,opts,key){const c=wCfg();$(id).innerHTML=opts.map(o=>`<button type="button" class="chip${c[key]===o[1]?" on":""}" data-v="${o[1]}">${o[0]}</button>`).join("");
-  $(id).onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;const n=wCfg();n[key]=+b.dataset.v;wPut(n);wPills(id,opts,key);key==="lot"?wSearch():wShow()}}
-function wFilters(){const c=wCfg();$("wv").value=c.v;$("wvl").textContent=lvMoney(c.v)+" and up";$("whk").checked=c.hk;
+  $(id).onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;const n=wCfg();n[key]=+b.dataset.v;wPut(n);wPills(id,opts,key);key==="lot"||key==="yr"?wSearch():wShow()}}
+function wPriceLbl(){const v=+$("wv").value,x=+$("wvx").value;$("wvl").textContent=lvMoney(v)+(x<WMAX&&x>v?" to "+lvMoney(x):" and up")}
+function wFilters(){const c=wCfg();$("wv").value=c.v;$("wvx").value=c.vx||WMAX;wPriceLbl();$("whk").checked=c.hk;
+  wPills("wyr",[["Any",0],["1980+",1980],["1990+",1990],["2000+",2000],["2010+",2010],["2020+",2020]],"yr");
   wPills("wlot",[["Any",0],["0.25+ ac",0.25],["0.5+ ac",0.5],["1+ ac",1],["2+ ac",2]],"lot");
-  wPills("wcnt",[["3+",3],["5+",5],["10+",10],["20+",20]],"cnt");
-  wPills("wgap",[["Tight",150],["Close",300],["Any",0]],"gap")}
-$("wv").oninput=()=>{$("wvl").textContent=lvMoney(+$("wv").value)+" and up"};
-$("wv").onchange=()=>{const c=wCfg();c.v=+$("wv").value;wPut(c);wSearch()};
+  wPills("wcnt",[["Any",2],["3+",3],["5+",5],["10+",10],["20+",20]],"cnt");
+  wPills("wgap",[["Tight",150],["Close",300],["Spread out",600]],"gap")}
+$("wv").oninput=$("wvx").oninput=wPriceLbl;
+$("wv").onchange=$("wvx").onchange=()=>{const c=wCfg(),x=+$("wvx").value;c.v=+$("wv").value;c.vx=x<WMAX&&x>c.v?x:0;wPut(c);wFilters();wSearch()};
 $("whk").onchange=()=>{const c=wCfg();c.hk=$("whk").checked;wPut(c);wShow()};
 function wtkInit(){
   wFilters();
@@ -2363,16 +2372,16 @@ async function wSearch0(){
   const c=wCfg(),bb=wCirc.getBounds(),ctr=bb.getCenter(),poly=wCirc.getLatLngs()[0].map(p=>[p.lat,p.lng]),s=wSrc();
   if(!(ctr.lat>=s.b[0]&&ctr.lat<=s.b[2]&&ctr.lng>=s.b[1]&&ctr.lng<=s.b[3])){wRows=[];wGroups=[];$("wres").innerHTML='<div class="card sub">Where to Knock works in North Carolina for now. More states are coming.</div>';$("wrs").textContent="";return}
   if(!navigator.onLine){$("wres").innerHTML='<div class="card sub">Where to Knock needs a connection.</div>';return}
-  const key=[bb.toBBoxString(),poly.length,c.v,c.lot].join("|");if(key===wKey){wShow();return}
+  const key=[bb.toBBoxString(),poly.length,c.v,c.vx,c.lot,c.yr].join("|");if(key===wKey){wShow();return}
   const seq=++wSeq,env=[bb.getWest(),bb.getSouth(),bb.getEast(),bb.getNorth()].map(n=>n.toFixed(5)).join(",");
-  const where=encodeURIComponent("parval>="+c.v+" AND improvval>0"+(c.lot?" AND gisacres>="+c.lot:""));
+  const where=encodeURIComponent("parval>="+c.v+(c.vx?" AND parval<="+c.vx:"")+" AND improvval>0"+(c.lot?" AND gisacres>="+c.lot:"")+(c.yr?" AND structyear>="+c.yr:""));
   $("wres").innerHTML='<div class="card sub">Finding homes in your area…</div>';$("wrs").textContent="";
   const rows=[];
   let more=false;
   try{let off=0;
     for(let pg=0;pg<10;pg++){
       const q="where="+where+"&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=siteadd,saddno,saddpref,saddstr,saddsttyp,saddstsuf,scity,parval,gisacres,structyear,subdivisio,parusedesc&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0001&resultOffset="+off+"&resultRecordCount=2000&f=json";
-      const r=await fetch(s.u+"/query?"+q);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();if(j.error)throw new Error(j.error.message||"err");
+      const j=await wGet(s.u+"/query?"+q);if(seq!==wSeq)return;
       (j.features||[]).forEach(f=>{const a=f.attributes||{},g=f.geometry;if(!g||!g.rings)return;
         const ad=String(a.siteadd||"").trim()||(a.saddno&&a.saddstr?[a.saddno,a.saddpref,a.saddstr,a.saddsttyp,a.saddstsuf].filter(x=>x&&String(x).trim()).join(" "):"");
         if(!ad||wNotHome.test(String(a.parusedesc||"")))return;
@@ -2382,23 +2391,40 @@ async function wSearch0(){
       more=!!j.exceededTransferLimit;if(!more||!(j.features||[]).length)break;off+=j.features.length}
   }catch(e){if(seq===wSeq)$("wres").innerHTML='<div class="card sub">Couldn\'t load county records right now. Try again in a minute.</div>';return}
   if(seq!==wSeq)return;
-  wRows=rows;wKey=key;wBig=more;
-  const m={};rows.forEach(h=>{const sb=h.sub&&!/^(none|n\/?a|unknown|no subdivision|0)$/i.test(h.sub)?wTitle(h.sub):"";
-    const k=sb?"s|"+sb:"t|"+h.st+"|"+h.c;(m[k]=m[k]||{name:sb||h.st,street:!sb,c:h.c,h:[]}).h.push(h)});
-  wGroups=Object.values(m).filter(g=>g.name).map(g=>{
-    const H=g.h,n=H.length;let lat=0,lng=0;H.forEach(h=>{lat+=h.lat;lng+=h.lng});g.ll=L.latLng(lat/n,lng/n);
-    const S=H.length>150?H.filter((h,i)=>i%Math.ceil(H.length/150)===0):H,nn=S.map(a=>{let b=1e9;H.forEach(o=>{if(o!==a){const d=Math.hypot((o.lat-a.lat)*364000,(o.lng-a.lng)*364000*Math.cos(a.lat*Math.PI/180));if(d<b)b=d}});return b}).sort((x,y)=>x-y);
-    g.gap=n>1?Math.round(nn[Math.floor(nn.length/2)]):999;return g});
+  wRows=rows;wKey=key;wBig=more;wGroups=[];
   wShow();
 }
-const wNotHome=/^(ind|com|apart|exem|off|ret)|indust|commerc|apartment|office|retail|exempt|church|warehouse|hotel|motel|vacant/i;
+/* fetch with a time limit and one retry, so a slow county server can't leave "Finding homes" stuck forever */
+async function wGet(u){for(let t=0;t<2;t++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
+  try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw new Error("http "+r.status);const j=await r.json();if(j.error)throw new Error(j.error.message||"err");return j}
+  catch(e){if(t)throw e}finally{clearTimeout(tm)}}}
+/* group matching homes into clusters by distance (not by street or subdivision name):
+   two homes join the same cluster when they are within `ft` feet of each other */
+function wCluster(H,ft){if(!H.length)return[];const dy=ft/364000,dx=ft/(364000*Math.cos(H[0].lat*Math.PI/180));
+  const par=H.map((_,i)=>i),find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i},grid=new Map();
+  H.forEach((h,i)=>{const gx=Math.floor(h.lng/dx),gy=Math.floor(h.lat/dy);
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const cell=grid.get((gx+a)+":"+(gy+b));if(!cell)continue;
+      for(const j of cell){const o=H[j];if(Math.hypot((o.lat-h.lat)/dy,(o.lng-h.lng)/dx)<=1){const r1=find(i),r2=find(j);if(r1!==r2)par[r1]=r2}}}
+    const k=gx+":"+gy;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)});
+  const m=new Map();H.forEach((h,i)=>{const r=find(i);if(!m.has(r))m.set(r,[]);m.get(r).push(h)});return[...m.values()]}
+const wTop=(H,f)=>{const n={};H.forEach(h=>{const k=f(h);if(k)n[k]=(n[k]||0)+1});return Object.keys(n).sort((a,b)=>n[b]-n[a])};
+function wInfo(H){const n=H.length;let lat=0,lng=0;H.forEach(h=>{lat+=h.lat;lng+=h.lng});
+  const S=n>150?H.filter((h,i)=>i%Math.ceil(n/150)===0):H,nn=S.map(a=>{let b=1e9;H.forEach(o=>{if(o!==a){const d=Math.hypot((o.lat-a.lat)*364000,(o.lng-a.lng)*364000*Math.cos(a.lat*Math.PI/180));if(d<b)b=d}});return b}).sort((x,y)=>x-y);
+  const subs=wTop(H,h=>h.sub&&!/^(none|n\/?a|unknown|no subdivision|0)$/i.test(h.sub)?wTitle(h.sub):""),sts=wTop(H,h=>h.st),yrs=H.filter(h=>h.y>1800);
+  return{h:H,m:H,ll:L.latLng(lat/n,lng/n),name:subs[0]||(sts[0]?"Around "+sts[0]:"Cluster"),streets:sts,c:wTop(H,h=>h.c)[0]||"",
+    yr:yrs.length?Math.round(wAvg(yrs,"y")):0,gap:n>1?Math.round(nn[Math.floor(nn.length/2)]):999}}
+const wStreets=g=>g.streets.length?g.streets.slice(0,2).join(", ")+(g.streets.length>2?" +"+(g.streets.length-2)+" more":""):"";
+const wNotHome=/^(ind|com|apart|exem|off|ret)|indust|commerc|apartment|multi|office|retail|exempt|church|warehouse|hotel|motel|vacant/i;
 function wIn(y,x,P){let inside=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const yi=P[i][0],xi=P[i][1],yj=P[j][0],xj=P[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside}return inside}
 function wKnocked(){const set=new Set(),cell=(a,b)=>Math.round(a/0.0004)+":"+Math.round(b/0.0004);
   pins.forEach(p=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)set.add(cell(p.lat+i*0.0004,p.lng+j*0.0004))});
   return h=>{if(!set.has(cell(h.lat,h.lng)))return false;return pins.some(p=>Math.abs(p.lat-h.lat)<0.00025&&Math.abs(p.lng-h.lng)<0.0003)}}
+let wLeft=[];
 function wList(){const c=wCfg(),kn=c.hk?wKnocked():()=>false,me=wMe?wMe.getLatLng():(wCirc?wCirc.getBounds().getCenter():null);
-  return wGroups.map(g=>{const m=g.h.filter(h=>!kn(h));return Object.assign({},g,{m,score:m.length*(250/Math.max(g.gap,60)),mi:me?me.distanceTo(g.ll)/1609.34:0})})
-   .filter(g=>g.m.length>=c.cnt&&(!c.gap||g.gap<=c.gap)).sort((a,b)=>b.score-a.score).slice(0,30)}
+  wLeft=wRows.filter(h=>!kn(h));
+  return wCluster(wLeft,c.gap||600).filter(H=>H.length>=c.cnt).map(wInfo)
+   .map(g=>Object.assign(g,{score:g.m.length*(250/Math.max(g.gap,60)),mi:me?me.distanceTo(g.ll)/1609.34:0}))
+   .sort((a,b)=>b.score-a.score).slice(0,30)}
 /* houses already knocked show in their Knocking map color (green sold, orange not home, red no, etc.) */
 function wKnockDots(r){if(!wCirc||!Array.isArray(pins))return;const poly=wCirc.getLatLngs()[0].map(p=>[p.lat,p.lng]);
   pins.forEach(p=>{if(!wIn(p.lat,p.lng,poly))return;L.circleMarker([p.lat,p.lng],{radius:r,color:"#fff",weight:2,fillColor:COL[kindOf(p)]||"#888",fillOpacity:1,interactive:false}).addTo(wLayer)})}
@@ -2407,18 +2433,23 @@ function wShow(){
   if(!wmap)return;wLayer.clearLayers();
   if(wOpen){wDetail();return}
   $("wlist").hidden=false;$("wdet").hidden=true;
-  if(!wCirc){$("wrt").textContent="Neighborhoods";$("wrs").textContent="";$("wres").innerHTML='<div class="card sub">Draw around an area on the map to find neighborhoods that fit your filters.</div>';return}
+  if(!wCirc){$("wrt").textContent="Clusters";$("wrs").textContent="";$("wres").innerHTML='<div class="card sub">Draw around an area on the map to find clusters of homes that fit your filters.</div>';return}
   if(!wKey)return;
-  const L2=wList(),homes=L2.reduce((t,g)=>t+g.m.length,0);
-  $("wrt").textContent=L2.length+" neighborhood"+(L2.length===1?"":"s")+" · "+homes+" homes";$("wrs").textContent=wBig?"Big area: first 20,000 homes":L2.length?"Best first":"";
+  const c=wCfg(),L2=wList(),homes=L2.reduce((t,g)=>t+g.m.length,0),inC=new Set();L2.forEach(g=>g.m.forEach(h=>inC.add(h)));
+  $("wrt").textContent=L2.length+" cluster"+(L2.length===1?"":"s")+" · "+homes+" homes";$("wrs").textContent=wBig?"Big area: first 20,000 homes":L2.length?"Best first":"";
+  /* every matching home gets a dot; homes inside a cluster are brighter */
+  wLeft.forEach(h=>{if(!inC.has(h))L.circleMarker([h.lat,h.lng],{radius:3,color:"#fff",weight:1,fillColor:"#9aa4b2",fillOpacity:.8,interactive:false}).addTo(wLayer)});
   L2.forEach((g,i)=>{g.m.forEach(h=>L.circleMarker([h.lat,h.lng],{radius:4,color:"#fff",weight:1,fillColor:"#fff",fillOpacity:.9,interactive:false}).addTo(wLayer));
     L.marker(g.ll,{icon:L.divIcon({className:"",html:`<div class="wnum">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).on("click",()=>{wOpen=g;wShow()}).addTo(wLayer)});
   wKnockDots(5);
-  if(!L2.length){$("wres").innerHTML='<div class="card sub">Nothing matches in this area. Draw a bigger area, lower the price, or pick a smaller group size.</div>';return}
+  if(!L2.length){const pr=lvMoney(c.v)+(c.vx?" to "+lvMoney(c.vx):"+")+(c.yr?", built "+c.yr+" or later":"");
+    $("wres").innerHTML=wLeft.length
+      ?`<div class="card sub">Found <b>${wLeft.length}</b> home${wLeft.length===1?"":"s"} at ${pr} here (gray dots), but none in groups of ${c.cnt}+ this close together. Try <b>Spread out</b> or a smaller group size.</div>`
+      :`<div class="card sub">No homes at ${pr} in county records inside your drawing${wRows.length?" that you haven't knocked":""}. County tax values usually run below Zillow, so a $1M Zillow home can show as $700K or less here. Try lowering the price.</div>`;return}
   $("wres").innerHTML=L2.map((g,i)=>`<button type="button" class="wres" data-i="${i}"><div class="wt"><div class="wrk">${i+1}</div><div style="flex:1;min-width:0">
     <div><span class="wn">${esc(g.name)}</span>${i===0?'<span class="wbest">Best match</span>':""}</div>
-    <div class="sub">${esc(g.c||"")}${g.street?" · street":""} · ${g.mi.toFixed(1)} mi away</div>
-    <div style="font-size:13px;margin-top:4px"><b>${g.m.length}</b> homes · avg <b>${lvMoney(wAvg(g.m,"v"))}</b> · ${wAvg(g.m,"ac").toFixed(1)} ac · ${g.gap<999?"~"+g.gap+" ft apart":"1 home"}</div></div></div>
+    <div class="sub">${esc(g.c||"")}${g.c?" · ":""}${g.mi.toFixed(1)} mi away${wStreets(g)?" · "+esc(wStreets(g)):""}</div>
+    <div style="font-size:13px;margin-top:4px"><b>${g.m.length}</b> homes · avg <b>${lvMoney(wAvg(g.m,"v"))}</b> · ${wAvg(g.m,"ac").toFixed(1)} ac${g.yr?" · built ~"+g.yr:""} · ${g.gap<999?"~"+g.gap+" ft apart":"1 home"}</div></div></div>
     <div class="wpics">${g.m.slice(0,4).map(h=>`<img loading="lazy" alt="${esc(h.a)}" src="${wPhoto(h)}" onerror="this.style.visibility='hidden'">`).join("")}</div></button>`).join("");
   $("wres").onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;wOpen=L2[+b.dataset.i];wShow();window.scrollTo(0,0)};
 }
@@ -2429,7 +2460,8 @@ function wDetail(){
   wKnockDots(8);
   if(m.length)wmap.fitBounds(L.latLngBounds(m.map(h=>[h.lat,h.lng])),{padding:[30,30],maxZoom:18});
   $("wdet").innerHTML=`<div class="row" style="align-items:center;margin-top:10px;gap:8px"><button id="wback">Back</button><b style="flex:1;font-size:17px">${esc(g.name)}</b></div>
-    <div class="sub" style="margin-top:4px">${esc(g.c||"")} · ${g.gap<999?"~"+g.gap+" ft between houses":"1 home"}</div>
+    <div class="sub" style="margin-top:4px">${esc(g.c||"")}${g.c?" · ":""}${g.gap<999?"~"+g.gap+" ft between houses":"1 home"}${g.yr?" · built ~"+g.yr:""}</div>
+    ${g.streets&&g.streets.length?`<div class="sub" style="margin-top:2px">Streets: ${esc(g.streets.slice(0,6).join(", "))}${g.streets.length>6?" +"+(g.streets.length-6)+" more":""}</div>`:""}
     <div class="wst"><div><b>${m.length}</b><span>homes</span></div><div><b>${lvMoney(wAvg(m,"v"))}</b><span>avg price</span></div><div><b>${wAvg(m,"ac").toFixed(1)} ac</b><span>avg land</span></div></div>
     <div class="row" style="gap:8px"><button class="pri" id="wadd" style="flex:2;padding:12px">${inPlan>=m.length&&m.length?"On your knock map":"Add "+m.length+" to knock map"}</button><a class="btn" id="wgo" style="flex:1;text-align:center;text-decoration:none;padding:12px" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${g.ll.lat.toFixed(6)},${g.ll.lng.toFixed(6)}">Directions</a></div>
     <div class="whs">${m.slice(0,60).map(h=>`<div class="wh"><img loading="lazy" alt="${esc(h.a)}" src="${wPhoto(h)}" onerror="this.style.visibility='hidden'"><div class="wi"><b>${lvMoney(h.v)}</b><div>${esc(h.a)}</div><small>${h.ac} ac${h.y?" · built "+h.y:""}</small><br><a href="${wZil(h.a+" "+h.c+" NC")}" target="_blank" rel="noopener">See on Zillow</a></div></div>`).join("")}</div>
